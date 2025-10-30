@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ការត្រួតពិនិត្យគុណភាពគ្រាប់ស្វាយចន្ទី</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Noto Sans Khmer", "Khmer OS", "Arial Unicode MS", Arial, sans-serif;
+            background: #f4f6f8;
+            padding: 15px;
+            margin: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .container {
+            max-width: 100%;
+            margin: auto;
+            background: #fff;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 1.4em;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-top: 12px;
+            font-weight: bold;
+            font-size: 0.95em;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 6px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #fff;
+        }
+        button {
+            width: 100%;
+            margin-top: 20px;
+            padding: 15px;
+            background: #007bff;
+            color: white;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+            display: block !important; /* Force display */
+        }
+        button:active {
+            background: #0056b3;
+            transform: scale(0.98);
+        }
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .result {
+            background: #eef3f7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.95em;
+        }
+        .loading {
+            display: none;
+            color: #007bff;
+            text-align: center;
+            margin: 15px 0;
+            font-size: 1em;
+        }
+        .success {
+            display: none;
+            color: #28a745;
+            text-align: center;
+            margin: 15px 0;
+            font-size: 1em;
+        }
+        
+        .header-section h3 {
+            margin: 5px 0;
+            font-size: 1.1em;
+        }
+        .head{
+            color: rgb(63, 63, 221);
+        }
+        img{
+            align-self: start;
+            margin-top: -55px;
+            margin-left: 65px;
+            margin-bottom: 0;
+        }
+        h4{
+            color: blue;
+            margin: 0; 
+        }
+        .nexttext{
+            margin-left: 40px;
+            margin: 0;
+        }
+        
+        /* Ensure PDF button is always visible */
+        #pdfButton {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <h1>ការត្រួតពិនិត្យគុណភាពគ្រាប់ស្វាយចន្ទី</h1>
+
+    <label>លេខកូដកសិករ</label>
+    <input type="text" id="farmerId" placeholder="បញ្ចូលលេខកូដកសិករ">
+
+    <label>ឈ្មោះកសិករ</label>
+    <input type="text" id="farmer" placeholder="បញ្ចូលឈ្មោះកសិករ">
+
+    <label>កាលបរិច្ឆេទ</label>
+    <input type="date" id="date">
+
+    <label>ពូជគ្រាប់ស្វាយចន្ទី</label>
+    <input type="text" id="variety" placeholder="បញ្ចូលពូជ">
+
+    <label>ទម្ងន់សំណាកគ្រាប់ស្វាយចន្ទី (ក្រាម)</label>
+    <input type="number" id="sampleWeight" >
+
+    <label>សំណើម (%)</label>
+    <input type="number" id="moisture" >
+
+    <label>ចំនួនគ្រាប់ស្វាយចន្ទី (គ្រាប់)</label>
+    <input type="number" id="nutsCount" >
+
+    <label>កម្ទេចកម្ទីមិនមែនគ្រាប់ស្វាយចន្ទី (ក្រាម)</label>
+    <input type="number" id="foreignMatter" >
+
+    <label>បរិមាណសាច់ល្អ (ក្រាម)</label>
+    <input type="number" id="goodMeat" >
+
+    <label>បរិមាណសាច់ចែក (ក្រាម)</label>
+    <input type="number" id="brokenMeat" >
+
+    <label>ចំនួនគ្រាប់ខូច (គ្រាប់)</label>
+    <input type="number" id="badNutsCount" >
+
+    <label>បរិមាណគ្រាប់ខូច (ក្រាម)</label>
+    <input type="number" id="badNutsWeight" >
+
+
+    <div id="result" class="result"></div>
+    
+    <div id="loading" class="loading">📱 កំពុងបង្កើត PDF... សូមរង់ចាំ</div>
+    <div id="success" class="success">✅ PDF ត្រូវបានបង្កើតដោយជោគជ័យ!</div>
+    
+    <!-- PDF Button - Always visible -->
+    <button type="button" onclick="calculate(),generatePDF()" id="pdfButton">📄 បង្កើត PDF</button>
+</div>
+
+<script>
+let results = {};
+
+// Initialize the PDF button on page load
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Page loaded - PDF button should be visible');
+    const pdfButton = document.getElementById('pdfButton');
+    if (pdfButton) {
+        pdfButton.style.display = 'block';
+        pdfButton.style.visibility = 'visible';
+        pdfButton.style.opacity = '1';
+    }
+    
+    // Set current date as default
+    const today = new Date();
+    const formattedDate = today.toISOString().split('T')[0];
+    document.getElementById('date').value = formattedDate;
+    
+    // Add touch event listeners for better mobile UX
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach(input => {
+        input.addEventListener('touchstart', function() {
+            this.focus();
+        });
+    });
+});
+
+// Mobile detection
+function isMobile() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+}
+
+// Mobile-compatible form clearing
+function clearForm() {
+    const fields = [
+        'farmerId', 'farmer', 'date', 'variety', 'sampleWeight', 
+        'moisture', 'nutsCount', 'foreignMatter', 'goodMeat', 
+        'brokenMeat', 'badNutsCount', 'badNutsWeight'
+    ];
+    
+    fields.forEach(field => {
+        document.getElementById(field).value = '';
+    });
+    
+    document.getElementById('result').innerHTML = '';
+    results = {};
+    
+    // Show success message
+    const successElement = document.getElementById('success');
+    successElement.style.display = 'block';
+    setTimeout(() => {
+        successElement.style.display = 'none';
+    }, 3000);
+}
+
+function calculate() {
+    const good = parseFloat(document.getElementById("goodMeat").value) || 0;
+    const broken = parseFloat(document.getElementById("brokenMeat").value) || 0;
+
+    const totalGood = good + broken / 2;
+    const percent = (totalGood * 100) / 1000;
+
+    results = { totalGood, percent };
+
+    document.getElementById("result").innerHTML = `
+        <p><b>បរិមាណសាច់ល្អសរុប (ក្រាម):</b> <strong>${totalGood.toFixed(2)}</strong></p>
+        <p><b>ផលធៀបសាច់ធៀបនឹងគ្រាប់ស្វាយចន្ទី (%):</b> <strong>${percent.toFixed(2)}%</strong></p>
+    `;
+    
+    // Ensure PDF button is visible after calculation
+    const pdfButton = document.getElementById('pdfButton');
+    if (pdfButton) {
+        pdfButton.style.display = 'block';
+    }
+}
+
+// Mobile-compatible PDF generation
+async function generatePDF() {
+    const loadingElement = document.getElementById('loading');
+    const pdfButton = document.getElementById('pdfButton');
+    const successElement = document.getElementById('success');
+    
+    // Validate required fields
+    const farmerId = document.getElementById("farmerId").value;
+    const date = document.getElementById("date").value;
+    const farmer = document.getElementById("farmer").value;
+    const variety = document.getElementById("variety").value;
+    const sampleWeight = document.getElementById("sampleWeight").value;
+    const moisture = document.getElementById("moisture").value;
+    const nutsCount = document.getElementById("nutsCount").value;
+    const foreignMatter = document.getElementById("foreignMatter").value;
+    const goodMeat = document.getElementById("goodMeat").value;
+    const brokenMeat = document.getElementById("brokenMeat").value;
+    const badNutsCount = document.getElementById("badNutsCount").value;
+    const badNutsWeight = document.getElementById("badNutsWeight").value;
+    
+    if (!farmerId ||!farmer|| !date || !variety ||!sampleWeight||!moisture||!nutsCount||!foreignMatter||!goodMeat
+        ||!brokenMeat||!badNutsCount||!badNutsWeight) {
+        alert(' ! សូមបំពេញរាល់ព័ត៌មាន ');
+        return;
+    }
+
+    // Show loading
+    loadingElement.style.display = 'block';
+    pdfButton.disabled = true;
+    successElement.style.display = 'none';
+
+    try {
+        // Check libraries
+        if (typeof jspdf === 'undefined' || typeof html2canvas === 'undefined') {
+            throw new Error('Libraries not loaded. Check internet connection.');
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        // Create PDF content
+        const content = createPDFContent();
+        const tempDiv = createTempDiv(content);
+        document.body.appendChild(tempDiv);
+
+        // Generate PDF with html2canvas
+        const canvas = await html2canvas(tempDiv, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: '#ffffff'
+        });
+
+        const imgData = canvas.toDataURL('image/png', 1.0);
+        const pdfWidth = doc.internal.pageSize.getWidth();
+        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+        doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+        
+        // Mobile-compatible file handling
+        await savePDFMobile(doc, farmerId, date);
+        
+        // Clean up
+        document.body.removeChild(tempDiv);
+        
+        // Clear form after successful generation
+        clearForm();
+        
+    } catch (error) {
+        console.error('PDF Generation Error:', error);
+        alert('❌ មិនអាចបង្កើត PDF បាន: ' + error.message);
+    } finally {
+        loadingElement.style.display = 'none';
+        pdfButton.disabled = false;
+        // Ensure PDF button is visible again after process
+        pdfButton.style.display = 'block';
+    }
+}
+
+function createPDFContent() {
+    return `
+        <div style="font-family:  'Khmer OS Muol Light', Arial, sans-serif;">
+            <h4 style="text-align: center;">ព្រះរាជាណាចក្រកម្ពុជា</h4>
+            <h4 style="text-align: center;">ជាតិ សាសនា ព្រះមហាក្សត្រ</h4>
+            
+            <img src="/logo DAI No Background.png" alt="Logo" width: 90px>
+            <h4 style="text-align: start;">ក្រសួងកសិកម្ម រុក្ខប្រម៉ាញ់ និងនេសាទ</h4>
+            <div class="nexttext">
+                <h4>នាយកដ្ឋានកសិ-ឧស្សាហកម្ម</h4>
+            </div>
+        </div>
+
+        <div style="font-family: 'Noto Sans Khmer', Arial, sans-serif; padding: 20px; background: white;">
+            <div style="text-align: center; margin: 0;">
+                <h1 style="color: #2c3e50; font-size: 20px;">របាយការណ៍ត្រួតពិនិត្យគុណភាពគ្រាប់ស្វាយចន្ទី</h1>
+            </div>
+
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                <h3 style="color: #495057; margin: 0;">ព័ត៌មានមូលដ្ឋាន</h3>
+                <p><strong>លេខកូដកសិករ:</strong> ${document.getElementById("farmerId").value || "-"}</p>
+                <p><strong>ឈ្មោះកសិករ:</strong> ${document.getElementById("farmer").value || "-"}</p>
+                <p><strong>កាលបរិច្ឆេទ:</strong> ${document.getElementById("date").value || "-"}</p>
+                <p><strong>ពូជគ្រាប់ស្វាយចន្ទី:</strong> ${document.getElementById("variety").value || "-"}</p>
+            </div>
+
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 0;">
+                <h3 style="color: #495057; margin: 0;">លទ្ធផលត្រួតពិនិត្យ</h3>
+                <p><strong>ទម្ងន់សំណាកគ្រាប់ស្វាយចន្ទី:</strong> ${document.getElementById("sampleWeight").value || "-"} ក្រាម</p>
+                <p><strong>សំណើម:</strong> ${document.getElementById("moisture").value || "-"}%</p>
+                <p><strong>ចំនួនគ្រាប់ស្វាយចន្ទី:</strong> ${document.getElementById("nutsCount").value || "-"} គ្រាប់</p>
+                <p><strong>កម្ទេចកម្ទី:</strong> ${document.getElementById("foreignMatter").value || "-"} ក្រាម</p>
+                <p><strong>បរិមាណសាច់ល្អ:</strong> ${document.getElementById("goodMeat").value || "-"} ក្រាម</p>
+                <p><strong>បរិមាណសាច់បែក:</strong> ${document.getElementById("brokenMeat").value || "-"} ក្រាម</p>
+                <p><strong>ចំនួនគ្រាប់ខូច:</strong> ${document.getElementById("badNutsCount").value || "-"} គ្រាប់</p>
+                <p><strong>បរិមាណគ្រាប់ខូច:</strong> ${document.getElementById("badNutsWeight").value || "-"} ក្រាម</p>
+            </div>
+
+            <div style="background: #e8f5e8; padding: 15px; border-radius: 8px; margin: 0;">
+                <h3 style="color: #28a745; margin: 0;">លទ្ធផល</h3>
+                <p><strong>បរិមាណសាច់ល្អសរុប:</strong> ${results.totalGood?.toFixed(2) || "0"} ក្រាម</p>
+                <p><strong>ផលធៀបសាច់ធៀបនឹងគ្រាប់ស្វាយចន្ទី:</strong> ${results.percent?.toFixed(2) || "0"}%</p>
+            </div>
+
+            <div style="margin: 0; text-align: center;">
+                <p>............................................</p>
+                <p><strong>ហត្ថលេខា និងឈ្មោះអ្នកត្រួតពិនិត្យ</strong></p>
+            </div>
+        </div>
+    `;
+}
+
+function createTempDiv(content) {
+    const tempDiv = document.createElement('div');
+    tempDiv.style.cssText = `
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        width: 800px;
+        background: white;
+        padding: 20px;
+        font-family: "Noto Sans Khmer", Arial, sans-serif;
+    `;
+    tempDiv.innerHTML = content;
+    return tempDiv;
+}
+
+// Mobile-compatible PDF saving
+async function savePDFMobile(doc, farmerId, date) {
+    const fileName = `Cashew_Report_${farmerId}_${date}.pdf`;
+    
+    if (isMobile()) {
+        // For mobile devices - use share API or open in new tab
+        if (navigator.share) {
+            // Web Share API (modern mobile browsers)
+            const pdfBlob = doc.output('blob');
+            const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+            
+            try {
+                await navigator.share({
+                    files: [file],
+                    title: 'Cashew Quality Report',
+                });
+                return;
+            } catch (shareError) {
+                console.log('Share API failed, falling back to download');
+            }
+        }
+        
+        // Fallback for mobile - open in new tab
+        const pdfDataUri = doc.output('datauristring');
+        window.open(pdfDataUri, '_blank');
+    } else {
+        // Desktop - direct download
+        doc.save(fileName);
+    }
+}
+</script>
+</body>
+</html>
